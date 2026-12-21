@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pinboard — Discover Inspiration</title>
+<style>
+:root {
+  --bg:#faf9f7;
+  --surface:#fff;
+  --text:#222;
+  --muted:#888;
+  --accent:#e60023;
+  --border:#eee;
+  --shadow:0 5px 25px rgba(0,0,0,.08);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:Inter,Arial,sans-serif;
+}
+body.dark{
+  --bg:#151515;
+  --surface:#222;
+  --text:#f5f5f5;
+  --muted:#aaa;
+  --border:#333;
+  --shadow:0 5px 25px rgba(0,0,0,.3);
+}
+header{
+  height:76px;
+  position:sticky;
+  top:0;
+  z-index:20;
+  background:var(--surface);
+  display:flex;
+  align-items:center;
+  gap:20px;
+  padding:0 28px;
+  border-bottom:1px solid var(--border);
+}
+.logo{
+  font-size:25px;
+  font-weight:900;
+  color:var(--accent);
+}
+.search{
+  flex:1;
+  background:var(--bg);
+  border-radius:30px;
+  padding:14px 20px;
+  border:1px solid var(--border);
+}
+.search input{
+  width:100%;
+  border:none;
+  outline:none;
+  background:transparent;
+  color:var(--text);
+  font-size:15px;
+}
+button{
+  border:none;
+  cursor:pointer;
+  font-weight:700;
+  border-radius:25px;
+  padding:12px 18px;
+}
+.primary{background:var(--accent);color:white}
+.secondary{background:var(--bg);color:var(--text)}
+.layout{display:flex}
+.sidebar{
+  width:230px;
+  padding:25px 16px;
+  position:fixed;
+  top:76px;
+  bottom:0;
+  background:var(--surface);
+  border-right:1px solid var(--border);
+}
+.sidebar button{
+  display:block;
+  width:100%;
+  text-align:left;
+  background:transparent;
+  color:var(--text);
+  margin:5px 0;
+  padding:14px;
+}
+.sidebar button:hover,.sidebar button.active{
+  background:var(--bg);
+}
+main{
+  margin-left:230px;
+  width:calc(100% - 230px);
+  padding:30px;
+}
+.hero{
+  padding:45px;
+  border-radius:25px;
+  color:white;
+  background:linear-gradient(120deg,#1d3557,#8d5a97,#e76f51);
+  margin-bottom:30px;
+}
+.hero h1{font-size:clamp(30px,5vw,55px);margin:0 0 12px}
+.hero p{font-size:17px;opacity:.9}
+.categories{
+  display:flex;
+  gap:10px;
+  overflow:auto;
+  padding:10px 0 25px;
+}
+.categories button{
+  white-space:nowrap;
+  background:var(--surface);
+  color:var(--text);
+  border:1px solid var(--border);
+}
+.categories button.active{
+  background:var(--text);
+  color:var(--bg);
+}
+.section-title{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin:20px 0;
+}
+.grid{
+  columns:5 190px;
+  column-gap:18px;
+}
+.pin{
+  break-inside:avoid;
+  margin-bottom:20px;
+  background:var(--surface);
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:var(--shadow);
+  cursor:pointer;
+  transition:.2s;
+}
+.pin:hover{transform:translateY(-4px)}
+.pin img{
+  width:100%;
+  display:block;
+  object-fit:cover;
+}
+.pin-info{padding:13px}
+.pin-info h3{font-size:15px;margin:0 0 7px}
+.pin-info p{font-size:12px;color:var(--muted);margin:0}
+.pin-actions{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:0 12px 12px;
+}
+.pin-actions button{
+  padding:9px 13px;
+}
+.overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,.65);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:50;
+  padding:20px;
+}
+.modal{
+  background:var(--surface);
+  color:var(--text);
+  border-radius:22px;
+  padding:25px;
+  width:min(600px,100%);
+  max-height:90vh;
+  overflow:auto;
+}
+.modal img{
+  width:100%;
+  border-radius:15px;
+  max-height:450px;
+  object-fit:cover;
+}
+.modal input,.modal textarea,.modal select{
+  width:100%;
+  padding:13px;
+  border:1px solid var(--border);
+  background:var(--bg);
+  color:var(--text);
+  border-radius:10px;
+  margin:8px 0 15px;
+}
+.modal textarea{min-height:90px}
+.close{
+  float:right;
+  font-size:22px;
+  background:transparent;
+  color:var(--text);
+}
+.profile{
+  display:flex;
+  align-items:center;
+  gap:15px;
+  padding:20px;
+  background:var(--surface);
+  border-radius:18px;
+  margin-bottom:25px;
+}
+.avatar{
+  width:55px;height:55px;
+  border-radius:50%;
+  background:var(--accent);
+  color:white;
+  display:grid;
+  place-items:center;
+  font-size:23px;
+  font-weight:bold;
+}
+.empty{
+  text-align:center;
+  padding:60px 20px;
+  color:var(--muted);
+}
+.toast{
+  position:fixed;
+  bottom:25px;
+  left:50%;
+  transform:translateX(-50%);
+  background:#222;
+  color:white;
+  padding:13px 22px;
+  border-radius:30px;
+  display:none;
+  z-index:100;
+}
+@media(max-width:850px){
+  .sidebar{display:none}
+  main{margin:0;width:100%;padding:18px}
+  header{padding:0 14px;gap:10px}
+  .logo{font-size:20px}
+  .grid{columns:3 140px}
+}
+@media(max-width:500px){
+  header{height:65px}
+  .grid{columns:2 130px}
+  .hero{padding:28px 20px}
+  .hero h1{font-size:32px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">● Pinboard</div>
+  <div class="search">
+    <input id="search" placeholder="Search for ideas, inspiration, designs..." oninput="renderPins()">
+  </div>
+  <button class="secondary" onclick="toggleTheme()">◐</button>
+  <button class="primary" onclick="openCreate()">+ Create</button>
+</header>
+
+<div class="layout">
+<aside class="sidebar">
+  <button class="active" onclick="setPage('home',this)">⌂ Home</button>
+  <button onclick="setPage('explore',this)">✦ Explore</button>
+  <button onclick="setPage('saved',this)">♡ Saved Pins</button>
+  <button onclick="setPage('collections',this)">▦ Collections</button>
+  <button onclick="setPage('profile',this)">◉ Profile</button>
+  <button onclick="setPage('admin',this)">⚙ Admin</button>
+</aside>
+
+<main>
+  <section class="hero">
+    <h1>Find your next big idea.</h1>
+    <p>Discover inspiration. Save your favorites. Create something amazing.</p>
+    <button class="primary" onclick="openCreate()">Start creating →</button>
+  </section>
+
+  <div class="categories" id="categories">
+    <button class="active" onclick="setCategory('All',this)">All</button>
+    <button onclick="setCategory('Interior',this)">Interior</button>
+    <button onclick="setCategory('Food',this)">Food</button>
+    <button onclick="setCategory('Travel',this)">Travel</button>
+    <button onclick="setCategory('Fashion',this)">Fashion</button>
+    <button onclick="setCategory('Art',this)">Art</button>
+    <button onclick="setCategory('Nature',this)">Nature</button>
+    <button onclick="setCategory('Technology',this)">Technology</button>
+  </div>
+
+  <div class="section-title">
+    <h2 id="heading">Discover ideas</h2>
+    <select id="sort" onchange="renderPins()" style="padding:10px;border-radius:20px;background:var(--surface);color:var(--text);border:1px solid var(--border)">
+      <option value="popular">Most popular</option>
+      <option value="newest">Newest</option>
+      <option value="oldest">Oldest</option>
+    </select>
+  </div>
+
+  <div class="grid" id="pinGrid"></div>
+</main>
+</div>
+
+<div class="overlay" id="viewer">
+  <div class="modal">
+    <button class="close" onclick="closeModal('viewer')">×</button>
+    <div id="viewerContent"></div>
+  </div>
+</div>
+
+<div class="overlay" id="creator">
+  <div class="modal">
+    <button class="close" onclick="closeModal('creator')">×</button>
+    <h2>Create a Pin</h2>
+    <label>Pin title</label>
+    <input id="pinTitle" placeholder="Give your pin a title">
+    <label>Description</label>
+    <textarea id="pinDescription" placeholder="Describe your inspiration"></textarea>
+    <label>Image URL</label>
+    <input id="pinImage" placeholder="https://example.com/image.jpg">
+    <label>Or upload an image</label>
+    <input id="pinFile" type="file" accept="image/*" onchange="previewUpload(event)">
+    <img id="preview" style="display:none;width:100%;border-radius:12px;max-height:200px;object-fit:cover">
+    <label>Category</label>
+    <select id="pinCategory">
+      <option>Interior</option><option>Food</option><option>Travel</option>
+      <option>Fashion</option><option>Art</option><option>Nature</option>
+      <option>Technology</option>
+    </select>
+    <button class="primary" onclick="createPin()">Publish Pin</button>
+  </div>
+</div>
+
+<div class="overlay" id="collectionsModal">
+  <div class="modal">
+    <button class="close" onclick="closeModal('collectionsModal')">×</button>
+    <h2>Your Collections</h2>
+    <input id="collectionName" placeholder="New collection name">
+    <button class="primary" onclick="createCollection()">Create Collection</button>
+    <div id="collectionList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const photo=(id)=>`https://images.unsplash.com/${id}?auto=format&fit=crop&w=900&q=85`;
+
+const initialPins=[
+ {id:1,title:"Modern Minimalist Living",category:"Interior",description:"Beautiful warm minimalist living room inspiration.",image:photo("photo-1600210492486-724fe5c67fb0"),author:"Studio Living",likes:120},
+ {id:2,title:"A Perfect Morning Coffee",category:"Food",description:"A peaceful coffee moment.",image:photo("photo-1495474472287-4d71bcdd2085"),author:"Daily Ritual",likes:95},
+ {id:3,title:"Dreamy Coastal Escape",category:"Travel",description:"A beautiful beach destination.",image:photo("photo-1507525428034-b723cf961d3e"),author:"Travel Notes",likes:210},
+ {id:4,title:"Modern Fashion Moodboard",category:"Fashion",description:"Timeless outfit inspiration.",image:photo("photo-1483985988355-763728e1935b"),author:"Style Edit",likes:180},
+ {id:5,title:"Creative Art Inspiration",category:"Art",description:"Color, texture and creativity.",image:photo("photo-1541961017774-22349e4a1262"),author:"Art Studio",likes:74},
+ {id:6,title:"Beautiful Green Nature",category:"Nature",description:"A little nature inspiration.",image:photo("photo-1441974231531-c6227db76b6e"),author:"Earth Stories",likes:150},
+ {id:7,title:"Architecture Details",category:"Interior",description:"Contemporary architecture inspiration.",image:photo("photo-1600607687939-ce8a6c25118c"),author:"Design Daily",likes:90},
+ {id:8,title:"Fresh Healthy Breakfast",category:"Food",description:"A delicious and colorful breakfast.",image:photo("photo-1490645935967-10de6ba17061"),author:"Kitchen Notes",likes:132},
+ {id:9,title:"Mountain Adventure",category:"Travel",description:"Find your next adventure.",image:photo("photo-1464822759023-fed622ff2c3b"),author:"Explore More",likes:250},
+ {id:10,title:"Elegant Workspace",category:"Interior",description:"A productive and inspiring workspace.",image:photo("photo-1497366754035-f200968a6e72"),author:"Workspace Lab",likes:165},
+ {id:11,title:"Floral Art",category:"Art",description:"Beautiful flowers and natural colors.",image:photo("photo-1490750967868-88aa4486c946"),author:"Bloom",likes:86},
+ {id:12,title:"City Photography",category:"Travel",description:"Urban photography inspiration.",image:photo("photo-1519501025264-65ba15a82390"),author:"City Frames",likes:117}
+];
+
+let pins=JSON.parse(localStorage.getItem("pb_pins")||"null")||initialPins;
+let saved=JSON.parse(localStorage.getItem("pb_saved")||"[]");
+let collections=JSON.parse(localStorage.getItem("pb_collections")||"[]");
+let page="home",category="All",uploadImage="";
+let currentPin=null;
+
+function persist(){
+ localStorage.setItem("pb_pins",JSON.stringify(pins));
+ localStorage.setItem("pb_saved",JSON.stringify(saved));
+ localStorage.setItem("pb_collections",JSON.stringify(collections));
+}
+
+function toast(message){
+ const el=document.getElementById("toast");
+ el.textContent=message;
+ el.style.display="block";
+ setTimeout(()=>el.style.display="none",2200);
+}
+
+function renderPins(){
+ let list=[...pins];
+ const q=document.getElementById("search").value.toLowerCase();
+ if(page==="saved") list=list.filter(p=>saved.includes(p.id));
+ if(category!=="All") list=list.filter(p=>p.category===category);
+ if(q) list=list.filter(p=>(p.title+" "+p.description+" "+p.category+" "+p.author).toLowerCase().includes(q));
+ const sort=document.getElementById("sort").value;
+ if(sort==="popular") list.sort((a,b)=>b.likes-a.likes);
+ if(sort==="newest") list.sort((a,b)=>b.id-a.id);
+ if(sort==="oldest") list.sort((a,b)=>a.id-b.id);
+
+ document.getElementById("heading").textContent=
+ page==="saved"?"Your saved pins":page==="explore"?"Explore inspiration":"Discover ideas";
+
+ document.getElementById("pinGrid").innerHTML=list.length?list.map(p=>`
+ <article class="pin">
+  <img src="${escapeHTML(p.image)}" alt="${escapeHTML(p.title)}" loading="lazy" onclick="openViewer(${p.id})" onerror="this.src='https://placehold.co/600x800?text=Image'">
+  <div class="pin-info" onclick="openViewer(${p.id})">
+   <h3>${escapeHTML(p.title)}</h3>
+   <p>${escapeHTML(p.category)} · ${escapeHTML(p.author)}</p>
+  </div>
+  <div class="pin-actions">
+   <button class="secondary" onclick="likePin(${p.id})">♡ ${p.likes}</button>
+   <button class="primary" onclick="savePin(${p.id})">${saved.includes(p.id)?"Saved":"Save"}</button>
+  </div>
+ </article>`).join(""):`<div class="empty">No pins found. Try another search!</div>`;
+}
+
+function escapeHTML(str){
+ return String(str??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function setCategory(value,button){
+ category=value;
+ document.querySelectorAll(".categories button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ renderPins();
+}
+
+function setPage(value,button){
+ page=value;
+ category="All";
+ document.querySelectorAll(".sidebar button").forEach(b=>b.classList.remove("active"));
+ button.classList.add("active");
+ if(value==="collections"){showCollections();return;}
+ if(value==="profile"){showProfile();return;}
+ if(value==="admin"){showAdmin();return;}
+ renderPins();
+}
+
+function savePin(id){
+ if(saved.includes(id)) saved=saved.filter(x=>x!==id);
+ else saved.push(id);
+ persist();renderPins();
+ toast("Your saved pins have been updated");
+}
+
+function likePin(id){
+ const p=pins.find(x=>x.id===id);
+ if(!p)return;
+ p.likes++;
+ persist();renderPins();
+ toast("You liked this pin");
+}
+
+function openViewer(id){
+ currentPin=pins.find(p=>p.id===id);
+ if(!currentPin)return;
+ document.getElementById("viewerContent").innerHTML=`
+ <img src="${escapeHTML(currentPin.image)}" alt="">
+ <h2>${escapeHTML(currentPin.title)}</h2>
+ <p>${escapeHTML(currentPin.description)}</p>
+ <p>By ${escapeHTML(currentPin.author)} · ${escapeHTML(currentPin.category)}</p>
+ <button class="primary" onclick="savePin(${id})">♡ Save Pin</button>
+ <button class="secondary" onclick="sharePin(${id})">Share</button>
+ <button class="secondary" onclick="deletePin(${id})">Delete</button>`;
+ document.getElementById("viewer").style.display="flex";
+}
+
+function sharePin(id){
+ const url=location.href.split("#")[0]+"#pin-"+id;
+ if(navigator.share) navigator.share({title:"Pinboard inspiration",url});
+ else navigator.clipboard?.writeText(url).then(()=>toast("Link copied!"));
+}
+
+function deletePin(id){
+ if(!confirm("Delete this pin?"))return;
+ pins=pins.filter(p=>p.id!==id);
+ saved=saved.filter(x=>x!==id);
+ persist();closeModal("viewer");renderPins();toast("Pin deleted");
+}
+
+function openCreate(){
+ uploadImage="";
+ document.getElementById("pinTitle").value="";
+ document.getElementById("pinDescription").value="";
+ document.getElementById("pinImage").value="";
+ document.getElementById("pinFile").value="";
+ document.getElementById("preview").style.display="none";
+ document.getElementById("creator").style.display="flex";
+}
+
+function previewUpload(event){
+ const file=event.target.files[0];
+ if(!file)return;
+ if(file.size>5*1024*1024){toast("Please choose an image under 5 MB");return;}
+ const reader=new FileReader();
+ reader.onload=e=>{
+ uploadImage=e.target.result;
+ const preview=document.getElementById("preview");
+ preview.src=uploadImage;preview.style.display="block";
+ };
+ reader.readAsDataURL(file);
+}
+
+function createPin(){
+ const title=document.getElementById("pinTitle").value.trim();
+ const description=document.getElementById("pinDescription").value.trim();
+ const image=uploadImage||document.getElementById("pinImage").value.trim();
+ const category=document.getElementById("pinCategory").value;
+ if(!title||!image){toast("Please add a title and image");return;}
+ pins.unshift({id:Date.now(),title,description,image,category,author:"You",likes:0});
+ persist();closeModal("creator");page="home";renderPins();toast("Your pin was published!");
+}
+
+function createCollection(){
+ const name=document.getElementById("collectionName").value.trim();
+ if(!name)return toast("Enter a collection name");
+ collections.push({id:Date.now(),name,pins:[]});
+ document.getElementById("collectionName").value="";
+ persist();showCollections();toast("Collection created!");
+}
+
+function showCollections(){
+ document.getElementById("collectionsModal").style.display="flex";
+ document.getElementById("collectionList").innerHTML=collections.length?
+ collections.map(c=>`<div class="profile"><div style="flex:1"><b>${escapeHTML(c.name)}</b><p>${c.pins.length} pins</p></div><button class="secondary" onclick="deleteCollection(${c.id})">Delete</button></div>`).join(""):"<p>No collections yet.</p>";
+}
+
+function deleteCollection(id){
+ collections=collections.filter(c=>c.id!==id);persist();showCollections();
+}
+
+function showProfile(){
+ document.getElementById("viewerContent").innerHTML=`
+ <div class="profile"><div class="avatar">Y</div><div><h2>Your Profile</h2><p>Welcome to your creative space.</p></div></div>
+ <h3>${pins.length} Pins</h3><h3>${saved.length} Saved Pins</h3>
+ <button class="primary" onclick="openCreate()">Create a pin</button>`;
+ document.getElementById("viewer").style.display="flex";
+}
+
+function showAdmin(){
+ document.getElementById("viewerContent").innerHTML=`
+ <h2>Admin Dashboard</h2>
+ <div class="profile"><div><h3>${pins.length}</h3><p>Total pins</p></div></div>
+ <div class="profile"><div><h3>${saved.length}</h3><p>Saved pins</p></div></div>
+ <button class="primary" onclick="exportData()">Export backup</button>
+ <button class="secondary" onclick="resetData()">Reset demo data</button>`;
+ document.getElementById("viewer").style.display="flex";
+}
+
+function exportData(){
+ const data=JSON.stringify({pins,saved,collections},null,2);
+ const blob=new Blob([data],{type:"application/json"});
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="pinboard-backup.json";a.click();
+ URL.revokeObjectURL(a.href);
+}
+
+function resetData(){
+ if(!confirm("Reset all Pinboard data?"))return;
+ pins=[...initialPins];saved=[];collections=[];persist();
+ closeModal("viewer");renderPins();toast("Demo data restored");
+}
+
+function toggleTheme(){
+ document.body.classList.toggle("dark");
+ localStorage.setItem("pb_theme",document.body.classList.contains("dark")?"dark":"light");
+}
+
+function closeModal(id){document.getElementById(id).style.display="none";}
+
+document.querySelectorAll(".overlay").forEach(el=>{
+ el.addEventListener("click",e=>{if(e.target===el)el.style.display="none";});
+});
+
+if(localStorage.getItem("pb_theme")==="dark")document.body.classList.add("dark");
+renderPins();
+</script>
+</body>
+</html>
